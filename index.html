@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MyGames Arcade</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(circle at 20% 0,#3a1d6e,#0f0c1f 55%) fixed #0f0c1f;color:#f4f1ff;font-family:system-ui,sans-serif;min-height:100vh;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px calc(env(safe-area-inset-bottom,0px) + 32px)}
+header,main{max-width:960px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+h1{font-size:clamp(1.8rem,7vw,3rem);font-weight:900;background:linear-gradient(90deg,#ff5fa2,#ffc93c,#3ce6c0);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{width:100%;color:#bdb5e0}
+#l{font:inherit;font-weight:700;background:#2a2450;color:#fff;border:1px solid #5a4fa0;border-radius:99px;padding:8px 16px;cursor:pointer}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.card{border-radius:24px;overflow:hidden;background:#1b1736;border:1px solid #332c63;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.art{height:150px;display:flex;align-items:center;justify-content:center;font-size:3.4rem;background:linear-gradient(135deg,#ff5fa2,#ffc93c)}
+.art span{margin:0 -4px;transform:rotate(-10deg);filter:drop-shadow(0 6px 4px #0006)}
+.art span:nth-child(even){transform:rotate(10deg) translateY(12px)}
+.body{padding:18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.body p{color:#bdb5e0;flex:1}
+.play{display:block;text-align:center;text-decoration:none;font-weight:900;letter-spacing:.05em;color:#10231d;background:#3ce6c0;border-radius:14px;padding:14px;box-shadow:0 5px 0 #1f9c80;transition:transform .1s,box-shadow .1s}
+.play:active{transform:translateY(4px);box-shadow:0 1px 0 #1f9c80}
+.soon{opacity:.75}
+.c2 .art{background:linear-gradient(135deg,#5b6cff,#36c5f0)}
+.c3 .art{background:linear-gradient(135deg,#9b5cff,#e25cd6)}
+.c4 .art{background:linear-gradient(135deg,#19b67a,#9bdc4a)}
+@media(hover:hover){.card:hover{transform:translateY(-6px);box-shadow:0 16px 36px #0008}}
+.card:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>MyGames Arcade</h1><button id="l"></button><p data-t="hi"></p></header>
+<main>
+<article class="card"><div class="art" aria-hidden="true"><span>🐶</span><span>🐱</span><span>🦊</span><span>🦁</span></div>
+<div class="body"><h2>Animal 2048</h2><p data-t="d"></p><a class="play" href="animal2048.html" data-t="play"></a></div></article>
+<article class="card soon c2"><div class="art">🔒</div><div class="body"><h2 data-t="soon"></h2><p data-t="more"></p></div></article>
+<article class="card soon c3"><div class="art">🔒</div><div class="body"><h2 data-t="soon"></h2><p data-t="more"></p></div></article>
+<article class="card soon c4"><div class="art">🔒</div><div class="body"><h2 data-t="soon"></h2><p data-t="more"></p></div></article>
+</main>
+<script>
+const T={en:{btn:'Magyar',hi:'Welcome! Pick a game and start playing.',d:'Merge cute animals and reach the ultimate evolution!',play:'▶ PLAY NOW',soon:'Coming Soon',more:'A new game is on its way.'},
+hu:{btn:'English',hi:'Üdv! Válassz egy játékot, és kezdj játszani.',d:'Egyesítsd a cuki állatokat, és érd el a legmagasabb szintet!',play:'▶ JÁTSSZ MOST',soon:'Hamarosan',more:'Új játék érkezik.'}};
+let lang='en';
+function draw(){const t=T[lang];document.documentElement.lang=lang;document.getElementById('l').textContent=t.btn;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t])}
+document.getElementById('l').onclick=()=>{lang=lang=='en'?'hu':'en';draw()};
+document.addEventListener('touchstart',()=>{},{passive:true});
+draw();
+</script>
+</body>
+</html>
