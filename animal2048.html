@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Állatos 2048</title>
+<meta name="claude:search" content="Cuki állatos 2048 kirakós játék. Az azonos állatokat csúsztatással egyesíted, hogy új állatot kapj. Magyar és angol nyelvű.">
+<style>
+:root{color-scheme:light;--bg:#e4f4ee;--ink:#24443c;--board:#8cc7b4;--cell:#a9d8c8;--btn:#24443c;--btnt:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14261f;--ink:#e4f4ee;--board:#2c5446;--cell:#386655;--btn:#e4f4ee;--btnt:#14261f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14261f;--ink:#e4f4ee;--board:#2c5446;--cell:#386655;--btn:#e4f4ee;--btnt:#14261f}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif}
+main{width:min(92vw,420px,max(240px,100vh - 250px));margin:0 auto;padding:8px 0}
+html,body{overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#xp{height:14px;background:var(--cell);border-radius:9px;overflow:hidden;margin-top:6px}
+#xp i{display:block;height:100%;background:#ffb02e;transition:width .3s}
+dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);width:min(80vw,320px);max-height:80vh}
+dialog button{display:block;width:100%;margin:6px 0}
+.pet{position:relative;font-size:2.4rem;line-height:1.2;width:1.4em;height:1.3em;text-align:center}
+.pet b{position:absolute;left:0;right:0;font-weight:400}
+.big{font-size:4rem;margin:12px auto}
+#ar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:7rem;font-weight:800;color:#fff;text-shadow:0 0 12px #000;pointer-events:none;opacity:0;transition:opacity .25s}
+button:disabled{opacity:.45;cursor:default}
+header,.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:2rem}
+button{font:inherit;border:0;border-radius:99px;padding:6px 14px;background:var(--btn);color:var(--btnt);cursor:pointer}
+#b{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;background:var(--board);border-radius:20px;touch-action:none;margin:12px 0}
+.c{position:relative;aspect-ratio:1;border-radius:14px;background:var(--cell);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2b2b2b;line-height:1}
+.pop{animation:p .2s}
+@keyframes p{from{transform:scale(.6)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+#msg{min-height:1.6em;text-align:center;font-size:1.2rem}
+@media(orientation:landscape){
+html,body{height:100%;overflow:hidden}
+main{width:auto;height:100%;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,280px) min(calc(100vh - 16px),calc(100vw - 320px));grid-template-rows:repeat(5,auto) 1fr;column-gap:16px;justify-content:center;align-content:center;padding:8px}
+main>*{grid-column:1;min-width:0}
+#b{grid-column:2;grid-row:1/7;margin:0;align-self:center;aspect-ratio:1;box-sizing:border-box;grid-template-rows:repeat(4,1fr)}
+.c{aspect-ratio:auto;min-height:0}
+h1{font-size:1.5rem}#h{font-size:.85rem;margin:0}}
+.t{position:absolute;inset:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1}
+.t span{font-size:clamp(2rem,11vw,3rem)}
+.new{animation:grow .2s ease-out}
+.pop{animation:pop .32s cubic-bezier(.3,1.6,.5,1);z-index:2}
+@keyframes grow{from{transform:scale(0);opacity:0}}
+@keyframes pop{0%{transform:scale(.8)}50%{transform:scale(1.22)}100%{transform:scale(1)}}
+html,body{touch-action:none}
+dialog{touch-action:pan-y;overscroll-behavior:contain}
+@media(orientation:landscape){.t span{font-size:min(9vh,6vw)}}
+@media(prefers-reduced-motion:reduce){.new,.pop{animation:none}}
+@media(orientation:portrait) and (max-height:750px){#h{display:none}h1{font-size:1.4rem}main{width:min(92vw,420px,calc(100vh - 305px))}}
+#back{flex-basis:100%;color:inherit;opacity:.7;font-size:.85rem;text-decoration:none;padding:2px 0}
+</style>
+</head>
+<body>
+<main>
+<header><a id="back" href="index.html">← Vissza / Back</a><h1 id="t"></h1><div class="pet" id="pet"></div><span><button id="mu"></button> <button id="l"></button></span></header>
+<div class="bar"><div id="s"></div><button id="n"></button></div>
+<div class="bar"><div id="lv"></div><span><button id="m"></button> <button id="sb"></button></span></div>
+<div id="xp"><i></i></div>
+<div id="b" aria-live="polite"></div>
+<div id="msg"></div>
+<p id="h"></p>
+<dialog id="d"></dialog><div id="ar"></div>
+</main>
+<script>
+const A=['🐣','🐭','🐹','🐰','🐱','🐶','🦊','🐨','🐼','🐯','🦁','🦄','🐲'];
+const C=['#fff3b0','#e8e3f5','#ffdcb8','#ffd1dc','#ffe08a','#d9c2a7','#ffb37e','#c9d6e3','#fff','#ffc95c','#f5b041','#e6c6ff','#a8e6a1'];
+const T={hu:{t:'Állatos 2048',s:'Pont',b:'Rekord',n:'Új játék',l:'English',h:'Húzd az ujjad vagy használd a nyilakat. Két egyforma állatból egy új lesz. Cél: az unikornis (2048)!',w:'Megvan az unikornis! 🎉 Játszhatsz tovább.',o:'Vége a játéknak. Próbáld újra!'},
+en:{t:'Animal 2048',s:'Score',b:'Best',n:'New game',l:'Magyar',h:'Swipe or use the arrow keys. Two matching animals become a new one. Goal: the unicorn (2048)!',w:'You got the unicorn! 🎉 Keep going.',o:'Game over. Try again!'}};
+const $=i=>document.getElementById(i);
+let g,score,best=0,lang='en',xp=0,theme=0,won,over,fresh=[];
+const TH=[['#8cc7b4','#a9d8c8',1,'🌿','Rét','Meadow'],['#8db8e2','#b0d0ef',3,'🌊','Óceán','Ocean'],['#e8a0b8','#f2bfd0',5,'🍬','Cukorka','Candy'],['#b39ddb','#cbbbe8',8,'🌙','Éjszaka','Night'],['#e0b450','#ecca7c',12,'👑','Arany','Gold']];
+function store(){return localStorage}
+function load(k){try{return +store().getItem(k)||0}catch(e){return 0}}
+function save(){try{const s=store();s.setItem('best',best);s.setItem('xp',xp);s.setItem('theme',theme);s.setItem('spent',spent);s.setItem('mute',muted?1:0);s.setItem('own',own);s.setItem('skin',skin);wear.forEach((w,i)=>s.setItem('wear'+i,w))}catch(e){}}
+function level(){let l=1,r=xp,n=100;while(r>=n){r-=n;l++;n=Math.round(100*1.02**(l-1))}return[l,r,n]}
+function bonus(){return 6*Math.floor(level()[0]/10)}
+const SK=[[A,0,'Kedvencek','Pets'],[['🦐','🐠','🐟','🐡','🦀','🦞','🐙','🦑','🐢','🐬','🦭','🦈','🐳'],300,'Óceán','Ocean'],[['🐜','🐞','🐝','🦋','🐛','🐌','🐸','🦎','🦔','🦉','🦅','🦚','🦖'],800,'Erdő','Forest']];
+const IT=[['🎀',100,0,'-25%'],['🎩',400,0,'-55%'],['👑',1500,0,'-52%'],['👓',200,1,'8%'],['🕶️',600,1,'8%'],['🧣',250,2,'55%'],['🏅',1000,2,'55%']];
+let spent=0,own=0,skin=0,wear=[0,0,0];
+const gold=()=>Math.floor(xp)-spent,has=k=>own&(1<<k);
+const pet=()=>'🐱'+wear.map(w=>w?`<b style="top:${IT[w-1][3]};font-size:.65em">${IT[w-1][0]}</b>`:'').join('');
+function shop(){const h=lang=='hu',btn=(id,label,k,price,on)=>`<button data-i="${id}" ${!has(k)&&price>gold()?'disabled':''}>${label} ${on?'✓':has(k)||!price?'':'🪙'+price}</button>`;
+$('d').innerHTML=`<h2>${h?'Bolt':'Shop'}, 🪙${gold()}</h2><div class="pet big">${pet()}</div><h3>${h?'Kiegészítők':'Accessories'}</h3>`+IT.map((t,i)=>btn('a'+i,t[0],i,t[1],wear[t[2]]==i+1)).join('')+'<h3>Skin</h3>'+SK.map((t,i)=>btn('s'+i,t[0][4]+' '+(h?t[2]:t[3]),10+i,t[1],skin==i)).join('')+`<button data-i="x">${h?'Bezárás':'Close'}</button>`}
+function buy(k,price){if(has(k)||!price)return true;if(gold()<price)return false;spent+=price;own|=1<<k;audio();tone(988,0,.1);tone(1319,.09,.22);return true}
+function menu(){const h=lang=='hu',l=level()[0];$('d').innerHTML=`<h2>${h?'Szintek':'Levels'}</h2>`+TH.map((t,i)=>`<button data-i="${i}" ${l<t[2]?'disabled':''}>${t[3]} ${h?t[4]:t[5]} (${h?t[2]+'. szint':'level '+t[2]}) ${i==theme?'✓':''}</button>`).join('')+`<button data-i="x">${h?'Bezárás':'Close'}</button>`}
+function add(){const e=g.flatMap((v,i)=>v?[]:[i]);if(!e.length)return;const i=e[Math.random()*e.length|0];g[i]=Math.random()<.9?1:2;born=i}
+function lines(d){return[0,1,2,3].map(r=>[0,1,2,3].map(k=>d==0?r*4+k:d==1?r*4+3-k:d==2?k*4+r:(3-k)*4+r))}
+let timer;
+function arrow(d){const a=$('ar');a.textContent='←→↑↓'[d];a.style.opacity=.9;clearTimeout(timer);timer=setTimeout(()=>a.style.opacity=0,350)}
+function move(d){if(over)return;flush();audio();let ch=false,slide=[],top=0;const before=level()[0];fresh=[];born=-1;for(const L of lines(d)){const ix=L.filter(i=>g[i]),v=ix.map(i=>g[i]),o=[];for(let j=0;j<v.length;j++){slide.push([ix[j],L[o.length]]);if(v[j]==v[j+1])slide.push([ix[j+1],L[o.length]]);if(v[j]==v[j+1]){const n=v[j]+1;score+=2**n;xp+=2**n*(100+bonus())/100;fresh.push(L[o.length]);top=Math.max(top,n);o.push(n);if(n==11)won=true;j++}else o.push(v[j])}L.forEach((i,k)=>{const x=o[k]||0;if(g[i]!=x)ch=true;g[i]=x})}
+if(!ch)return;add();best=Math.max(best,score);save();
+over=!g.includes(0)&&[0,2].every(d=>lines(d).every(L=>L.every((i,k)=>!k||g[i]!=g[L[k-1]])));arrow(d);if(over){overT=setTimeout(showOver,700)}
+if(top){tone(220*2**(top/5));try{if(navigator.vibrate)navigator.vibrate(25)}catch(e){}}
+if(level()[0]>before)[523,659,784,1047].forEach((f,i)=>tone(f,.15+i*.09,.18));
+const c=$('b').children,step=c[1].offsetLeft-c[0].offsetLeft,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+for(const[f,t]of slide){const e=c[f].firstChild;if(f!=t&&e&&!still){e.className='t';e.animate([{transform:'none'},{transform:`translate(${(t%4-f%4)*step}px,${((t>>2)-(f>>2))*step}px)`}],{duration:130,easing:'ease-in-out',fill:'forwards'})}}
+pending=setTimeout(flush,still?0:130)}
+let ac,muted=false,born=-1,pending;
+const quiet=()=>muted;
+function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()}catch(e){}}
+function tone(f,at=0,len=.14){if(quiet()||!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.25,t+len);v.gain.setValueAtTime(.001,t);v.gain.exponentialRampToValueAtTime(.18,t+.015);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len)}
+let overT;
+function showOver(){if(!over)return;const h=lang=='hu',btn=(i,t)=>`<button data-i="${i}">${t}</button>`;
+$('d').innerHTML=`<h2>${h?'Vége a játéknak':'Game over'}</h2><p>${h?'Pont':'Score'}: ${score}</p>`+btn('n',h?'Új játék':'New game')+btn('x',h?'Bezárás':'Close');
+if(!$('d').open)$('d').showModal();}
+function newGame(){$('d').close();start()}
+function flush(){if(pending){clearTimeout(pending);pending=0;draw()}}
+function draw(){const t=T[lang];document.documentElement.lang=lang;for(const k of['t','n','l','h'])$(k).textContent=t[k];
+$('s').textContent=`${t.s}: ${score}, ${t.b}: ${best}`;const[l,x,need]=level();$('lv').textContent=`${lang=='hu'?'Szint':'Level'} ${l}, XP ${Math.floor(x)}/${need}${bonus()?` (+${bonus()}%)`:''}`;$('m').textContent=lang=='hu'?'Szintek':'Levels';$('xp').firstChild.style.width=x/need*100+'%';
+document.documentElement.style.setProperty('--board',TH[theme][0]);document.documentElement.style.setProperty('--cell',TH[theme][1]);
+$('sb').textContent=`${lang=='hu'?'Bolt':'Shop'} 🪙${gold()}`;$('pet').innerHTML=pet();
+$('msg').textContent=over?t.o:won?t.w:'';
+$('mu').textContent=quiet()?'🔇':'🔊';$('mu').setAttribute('aria-label',muted?'Unmute':'Mute');
+$('b').innerHTML=g.map((v,i)=>{if(!v)return'<div class="c"></div>';const k=Math.min(v,13)-1;return`<div class="c"><div class="t ${fresh.includes(i)?'pop':born==i?'new':''}" style="background:${C[k]}"><span>${SK[skin][0][k]}</span>${2**v}</div></div>`}).join('')}
+function start(){clearTimeout(overT);clearTimeout(pending);pending=0;born=-1;g=Array(16).fill(0);score=0;won=over=false;fresh=[];add();add();draw()}
+$('mu').onclick=()=>{flush();muted=!muted;audio();save();fresh=[];born=-1;draw()};
+addEventListener('pointerup',audio);
+document.addEventListener('touchmove',e=>{if(!$('d').open)e.preventDefault()},{passive:false});
+$('n').onclick=newGame;
+$('l').onclick=()=>{flush();born=-1;lang=lang=='hu'?'en':'hu';fresh=[];draw()};
+addEventListener('keydown',e=>{if($('d').open)return;let d=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);if(d<0)d='adws'.indexOf(e.key.toLowerCase());if(e.key.length>1&&d<0)return;if(d>=0){e.preventDefault();move(d)}});
+let p;const b=$('b');
+b.onpointerdown=e=>{p=[e.clientX,e.clientY];b.setPointerCapture(e.pointerId)};
+b.onpointermove=e=>{if(!p)return;const x=e.clientX-p[0],y=e.clientY-p[1];if(Math.max(Math.abs(x),Math.abs(y))<25){b.style.transform='';return}
+const d=Math.abs(x)>Math.abs(y)?(x<0?0:1):(y<0?2:3);arrow(d);b.style.transform=['translateX(-10px)','translateX(10px)','translateY(-10px)','translateY(10px)'][d]};
+b.onpointercancel=()=>{p=null;b.style.transform=''};
+b.onpointerup=e=>{b.style.transform='';if(!p)return;const x=e.clientX-p[0],y=e.clientY-p[1];p=null;if(Math.max(Math.abs(x),Math.abs(y))<25)return;move(Math.abs(x)>Math.abs(y)?(x<0?0:1):(y<0?2:3))};
+$('m').onclick=()=>{menu();$('d').showModal()};
+$('sb').onclick=()=>{shop();$('d').showModal()};
+$('d').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;if(i=='x')return $('d').close();if(i=='n')return newGame();
+if(i[0]=='a'){const k=+i.slice(1),t=IT[k];if(buy(k,t[1]))wear[t[2]]=wear[t[2]]==k+1?0:k+1}
+else if(i[0]=='s'){const k=+i.slice(1);if(buy(10+k,SK[k][1]))skin=k}
+else{theme=+i;$('d').close()}
+flush();save();fresh=[];born=-1;draw();if('as'.includes(i[0]))shop()};
+best=load('best');xp=load('xp');theme=Math.min(load('theme'),4);spent=load('spent');muted=!!load('mute');own=load('own');skin=Math.min(load('skin'),2);wear=[0,1,2].map(i=>load('wear'+i));start();
+addEventListener('wheel',e=>{if(!$('d').open)e.preventDefault()},{passive:false});
+</script>
+</body>
+</html>
