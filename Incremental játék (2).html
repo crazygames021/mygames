@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Incremental játék</title>
+<meta name="claude:search" content="Incremental, kattintós játék. A nagy számra koppintva pontot gyűjtesz, termelőket és fejlesztéseket veszel, majd prestige-dzsel újrakezded erősebben.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600&display=swap">
+<style>
+:root{--bg:#e8ecff;--card:#fff;--ink:#1b1f4b;--acc:#4b55d9;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10132e;--card:#1c2150;--ink:#eef0ff;--acc:#9aa3ff;--on:#10132e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10132e;--card:#1c2150;--ink:#eef0ff;--acc:#9aa3ff;--on:#10132e;color-scheme:dark}
+html{background:var(--bg)}
+body{margin:0 auto;max-width:30rem;padding:1rem;background:var(--bg);color:var(--ink);font:1rem system-ui,sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:.7rem;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#katt{display:block;width:100%;padding:2.5rem .5rem;background:none;color:inherit;font:600 clamp(2rem,13vw,4rem)/1.1 Unbounded,system-ui,sans-serif;user-select:none}
+#katt:active{transform:scale(.96)}
+p{text-align:center;margin:0 0 1rem}
+nav{display:flex;gap:.4rem;margin-bottom:.8rem}
+nav button{flex:1;padding:.7rem .2rem;background:var(--card);color:var(--ink)}
+nav button[aria-pressed="true"]{background:var(--acc);color:var(--on)}
+.sor{display:flex;justify-content:space-between;align-items:center;gap:.8rem;background:var(--card);padding:.8rem;border-radius:.8rem;margin-bottom:.5rem}
+.sor small{display:block}
+.sor button{background:var(--acc);color:var(--on);padding:.6rem .8rem;min-width:6.5rem}
+#katt{min-height:60vh;font-size:clamp(3rem,18vw,6rem);overflow-wrap:anywhere}
+#nyit{background:var(--acc);color:var(--on);padding:.7rem 1rem}
+#menu{position:fixed;top:0;bottom:0;left:0;width:min(22rem,88vw);overflow-y:auto;box-sizing:border-box;padding:calc(1rem + env(safe-area-inset-top,0px)) .8rem calc(1rem + env(safe-area-inset-bottom,0px));background:var(--bg);box-shadow:0 0 2rem #0006;transform:translateX(-110%);visibility:hidden;transition:.2s;z-index:2}
+#menu.nyitva{transform:none;visibility:visible}
+#zar{display:block;margin:0 0 .8rem auto;padding:.6rem 1rem;background:var(--card);color:var(--ink)}
+nav{flex-wrap:wrap}
+#sav{position:relative;height:2rem;margin-bottom:.8rem;background:var(--card);border-radius:1rem;overflow:hidden}
+#toltes{height:100%;width:0;background:var(--acc);opacity:.55;transition:width .15s}
+#felirat{position:absolute;inset:0;display:grid;place-items:center;font-weight:700}
+.csillag{position:absolute;top:50%;color:#ffb300;pointer-events:none;z-index:1}
+body,body button{touch-action:pan-y;user-select:none}
+#kepernyo{position:fixed;inset:0;overflow:hidden;background:var(--bg);transform:translateX(-100%);visibility:hidden;transition:.25s;z-index:3}
+#kepernyo.nyitva{transform:none;visibility:visible}
+#tartalom{position:absolute;top:50%;left:50%;width:100%;height:100%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;transition:.3s}
+#kepernyo.forgatva #tartalom{width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+#tartalom button{background:var(--acc);color:var(--on);padding:.8rem 1.2rem}
+.pontok{display:flex;justify-content:center;gap:.5rem}
+.pontok i{width:.5rem;height:.5rem;border-radius:50%;background:var(--ink);opacity:.3}
+.pontok i.itt{opacity:1}
+#varos{display:flex;flex-direction:column;align-items:center;gap:.6rem}
+#varos[hidden]{display:none}
+#rajz{width:52vmin;max-width:20rem;aspect-ratio:1;background:#6fae5a;border-radius:.8rem}
+#epitok{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem}
+#tartalom #epitok button{padding:.5rem .7rem;font-size:.9rem}
+#varos{position:absolute;inset:0}
+#rajz{display:block;width:100%;height:100%;background:#6fae5a}
+#epitok{position:absolute;left:.5rem;right:.5rem;bottom:calc(1.5rem + env(safe-area-inset-bottom,0px))}
+#forgat,#vissza{position:absolute;top:calc(.6rem + env(safe-area-inset-top,0px));left:.6rem;z-index:1}
+#tartalom #vissza{left:auto;right:.6rem}
+#tartalom .pontok{position:absolute;left:0;right:0;bottom:.5rem}
+#rajz{touch-action:none}
+#fotorony{cursor:pointer}
+#zoom{position:absolute;right:.6rem;top:40%;display:flex;flex-direction:column;gap:.4rem}
+#tartalom #zoom button{width:3rem;padding:.6rem 0;font-size:1.3rem}
+#fekete{position:absolute;inset:0;background:#000;z-index:2}
+#fekete[hidden]{display:none}
+#ki{position:absolute;top:calc(.6rem + env(safe-area-inset-top,0px));left:.6rem;padding:.8rem 1.2rem;background:#333;color:#fff}
+#sugo{position:absolute;top:calc(.6rem + env(safe-area-inset-top,0px));left:.6rem;max-width:min(16rem,70%);z-index:1}
+#sugo summary{display:inline-block;list-style:none;cursor:pointer;background:var(--card);color:var(--ink);padding:.4rem .7rem;border-radius:.6rem;font-size:.9rem}
+#sugo p{margin:.4rem 0 0;padding:.7rem;background:var(--card);border-radius:.6rem;text-align:left}
+#tartalom #forgat{left:50%;transform:translateX(-50%);white-space:nowrap}
+#nep{position:absolute;left:0;right:0;top:calc(4.5rem + env(safe-area-inset-top,0px));color:#fff;font-size:1.5rem;font-weight:700}
+#graf{position:absolute;left:5%;width:90%;top:calc(8rem + env(safe-area-inset-top,0px));max-height:45%;color:#fff}
+#sugo2{position:absolute;top:calc(.6rem + env(safe-area-inset-top,0px));left:.6rem;max-width:min(16rem,65%);z-index:1}
+#sugo2 summary{list-style:none;cursor:pointer;display:inline-block;background:#333;color:#fff;padding:.5rem .8rem;border-radius:.6rem}
+#sugo2 p{background:#333;color:#fff;padding:.7rem;border-radius:.6rem;margin:.4rem 0 0}
+#fekete #ki{left:auto;right:.6rem}
+#fekete #graf{max-height:38%}
+#attekint{position:absolute;left:8%;right:8%;bottom:calc(1rem + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr auto;gap:.5rem;margin:0;color:#fff}
+#attekint dd{margin:0;font-weight:700}
+#attekint{top:calc(21rem + env(safe-area-inset-top,0px));bottom:auto}
+#beall{float:right;background:var(--card);color:var(--ink);padding:.6rem .8rem;font-size:1.2rem}
+#beallitas{border:0;border-radius:1rem;background:var(--card);color:var(--ink);min-width:14rem;text-align:center}
+#beallitas form button{background:var(--acc);color:var(--on);padding:.6rem 1rem}
+#beallitas input{width:12rem;height:2rem;touch-action:none;accent-color:var(--acc)}
+#szamf{font:inherit;padding:.4rem;border-radius:.5rem;background:var(--bg);color:var(--ink)}
+body>.pontok{padding:.6rem 0 5rem}
+#katt,body button#katt{touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none}
+#szoba{position:absolute;inset:0;background:#000;color:#fff;z-index:2;text-align:center;padding-top:calc(5rem + env(safe-area-inset-top,0px))}
+#szoba[hidden]{display:none}
+#sugo3{position:absolute;top:calc(.6rem + env(safe-area-inset-top,0px));left:.6rem;max-width:min(16rem,65%);text-align:left}
+#sugo3 summary{list-style:none;cursor:pointer;display:inline-block;background:#333;padding:.5rem .8rem;border-radius:.6rem}
+#sugo3 p{background:#333;padding:.7rem;border-radius:.6rem;margin:.4rem 0 0}
+#ki2{position:absolute;top:calc(.6rem + env(safe-area-inset-top,0px));right:.6rem;padding:.8rem 1.2rem;background:#333;color:#fff}
+[data-e]{cursor:pointer}
+#epitok button{font-size:.8rem}
+.gyuru,.plusz{position:fixed;pointer-events:none;z-index:1}
+.gyuru{width:4rem;height:4rem;border:3px solid var(--acc);border-radius:50%}
+.plusz{font-weight:700;font-size:1.4rem;color:var(--acc)}
+#kombo{visibility:hidden;width:60%;margin:0 auto .6rem;text-align:center;font-weight:700;pointer-events:none}
+#ksav{height:.5rem;margin:.2rem auto 0;border-radius:1rem;background:var(--acc);transition:width .15s}
+#nevablak{border:0;border-radius:1rem;background:var(--card);color:var(--ink);text-align:center}
+#nevbe{font:inherit;padding:.6rem;width:12rem;border-radius:.6rem;border:2px solid var(--acc);background:var(--bg);color:var(--ink)}
+#nevform button{background:var(--acc);color:var(--on);padding:.6rem 1.2rem}
+#nevki{float:right;margin:.7rem .6rem;font-weight:700}
+#sav{border:3px solid var(--acc);box-shadow:0 0 .8rem var(--acc);cursor:pointer}
+#xpablak{border:3px solid var(--acc);border-radius:1rem;background:var(--card);color:var(--ink);text-align:center;white-space:pre-line}
+#xpablak form button{background:var(--acc);color:var(--on);padding:.6rem 1rem}
+#jgomb{background:var(--card);color:var(--ink);padding:.7rem;margin-left:.4rem}
+#jablak{border:0;border-radius:1rem;background:var(--card);color:var(--ink);max-width:20rem}
+#jlista{list-style:none;padding:0}
+#jlista li{padding:.3rem 0;opacity:.45}
+#jlista li.megvan{opacity:1;font-weight:700}
+#jablak form button{background:var(--acc);color:var(--on);padding:.6rem 1rem}
+#asztal{position:absolute;left:10%;right:10%;top:50%;transform:translateY(-50%)}
+#asztal[hidden]{display:none}
+#asztal svg{width:100%;max-height:50vh}
+#faablak{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;box-sizing:border-box;overflow-y:auto;background:#b3121f;color:#fff;border:.5rem solid #000;padding:calc(.8rem + env(safe-area-inset-top,0px)) .4rem calc(.8rem + env(safe-area-inset-bottom,0px))}
+#faablak>*{max-width:26rem;margin-left:auto;margin-right:auto}
+.fafej{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.fafej h2{margin:0;font-size:1.3rem}
+#fazar{background:#000;color:#fff;padding:.6rem 1rem}
+#fapont{margin-top:.6rem;font-weight:700}
+#faablak[open]{display:flex;flex-direction:column;overflow:hidden}
+#faablak>*{flex:none;width:100%}
+#faablak>#faterulet{flex:1;max-width:none;position:relative;overflow:hidden;touch-action:none}
+#fasik{position:absolute;left:0;top:0;width:1040px;height:1040px;transform-origin:0 0}
+#fasik svg{position:absolute;inset:0;width:100%;height:100%}
+#faterulet line{stroke:#000;stroke-width:3}
+#faterulet line.kesz{stroke:#ffd54a;stroke-width:6}
+#faterulet button,body #faterulet button{position:absolute;touch-action:none;transform:translate(-50%,-50%);width:62px;height:52px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;color:#000;border:2px solid #000;font-size:.6rem;line-height:1.2}
+#faterulet button b{font-size:.75rem}
+#faterulet button:disabled{opacity:1;background:#d99a9f}
+#faterulet button.kesz:disabled{background:#ffd54a}
+#faterulet button:focus-visible,#fazar:focus-visible{outline-color:#fff}
+.sor span{flex:1}
+.sor button.fagomb{min-width:0;background:#b3121f;color:#fff;border:2px solid #000}
+#fekete{display:flex;flex-direction:column;align-items:center;gap:.8rem;overflow-y:auto;box-sizing:border-box;padding:calc(4.5rem + env(safe-area-inset-top,0px)) 1rem 1rem}
+#fekete #nep,#fekete #graf,#fekete #attekint{position:static;flex:none;width:100%;max-width:22rem;max-height:none;margin:0}
+#valaszto,#felablak{border:3px solid #000;border-radius:1rem;background:var(--card);color:var(--ink);text-align:center;white-space:normal;min-width:14rem}
+#fszoveg{white-space:pre-line}
+#valaszto div{display:flex;justify-content:center;gap:1.5rem;margin-bottom:1rem}
+#vfel,#vstat{width:4rem;height:4rem;border-radius:50%;border:3px solid #000;font-size:1.6rem;background:#fff}
+#vfel{background:#2fbf4a;color:#fff}
+#valaszto form button,#felablak button{background:var(--acc);color:var(--on);padding:.6rem 1rem;margin:.2rem}
+#szoba{overflow-y:auto}
+#banyapanel{max-width:22rem;margin:1rem auto;padding:0 1rem}
+#banyapanel[hidden]{display:none}
+#piacpanel{display:grid;grid-template-columns:1fr auto;gap:.8rem;max-width:18rem;margin:1.5rem auto;padding:1rem;background:#222;border-radius:.8rem;text-align:left;font-size:1.2rem}
+#piacpanel[hidden]{display:none}
+#piacpanel dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.nyers{margin-bottom:1.2rem}
+#szoba .termel{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.3rem .6rem;width:100%;padding:.5rem;background:#222;color:#fff}
+.termel span{font-size:2rem}
+.termel i{height:1.1rem;border:2px solid #000;outline:1px solid #777;background:#fff;border-radius:.6rem;overflow:hidden}
+.termel i b{display:block;height:100%;width:0;background:#2fbf4a}
+.termel small{grid-column:1/-1}
+.nyers div{display:flex;justify-content:center;gap:.5rem;margin-top:.4rem}
+.nyers div button{padding:.5rem .8rem;background:#eee;color:#000}
+.nyers .zold{background:#2fbf4a;color:#fff}
+#boss{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:calc(3.5rem + env(safe-area-inset-top,0px)) .6rem calc(.6rem + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:#a59b94;color:#000;transform:translateX(-100%);visibility:hidden;transition:.25s;touch-action:none}
+#boss.nyitva{transform:none;visibility:visible}
+#bcim{width:100%;max-width:26rem;flex:none;max-height:28vh}
+.csepp{transform-box:fill-box;transform-origin:top;animation:csepeg 2.4s ease-in-out infinite alternate}
+@keyframes csepeg{from{transform:scaleY(.65)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.csepp{animation:none}}
+#arena{position:relative;flex:1;width:100%;max-width:26rem;min-height:0;border:3px solid #000;border-radius:.8rem;background:#6d625d}
+#hos{position:absolute;left:0;top:0;width:40px;height:52px}
+#joy{flex:none;width:7rem;height:7rem;border-radius:50%;border:4px solid #000;background:#0003;display:grid;place-items:center;touch-action:none}
+#gomb{width:3rem;height:3rem;border-radius:50%;background:#c4101f;border:3px solid #000;pointer-events:none}
+#bvissza{position:absolute;right:.6rem;top:calc(.6rem + env(safe-area-inset-top,0px));background:#000;color:#fff;padding:.6rem 1rem}
+#terep{position:absolute;inset:0;width:100%;height:100%}
+#hos{z-index:1}
+#ora{position:absolute;top:.4rem;left:50%;transform:translateX(-50%);z-index:2;background:#000;color:#fff;padding:.2rem .7rem;border-radius:.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+#vezer{display:flex;gap:.6rem;flex:none}
+#vezer button{background:#c4101f;color:#fff;border:3px solid #000;padding:.5rem 1.1rem}
+#vezer #bstop{background:#000}
+#bhp{position:absolute;top:2.6rem;left:50%;transform:translateX(-50%);z-index:2;width:9rem;height:1.2rem;border:2px solid #000;border-radius:1rem;background:#fff;overflow:hidden}
+#bhp i{display:block;height:100%;background:#2fbf4a}
+#bhp span{position:absolute;inset:0;display:grid;place-items:center;font-size:.7rem;font-weight:700;color:#000}
+#uzenet{position:absolute;left:10%;right:10%;top:40%;z-index:2;background:#fff;border:3px solid #000;border-radius:.6rem;padding:.6rem;font-weight:700}
+#uzenet[hidden]{display:none}
+#kartyaablak{border:3px solid #000;border-radius:1rem;background:#fff;color:#000;text-align:center;width:min(20rem,92vw);box-sizing:border-box}
+#lapok{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+#lapok button{display:flex;flex-direction:column;gap:.8rem;min-height:9rem;justify-content:center;padding:.6rem;background:#fff;border:3px solid #000;color:#000}
+#lapok b{color:#14722a}
+#lapok span{color:#c4101f;font-size:.85rem}
+#binfo{position:absolute;left:.6rem;top:calc(.6rem + env(safe-area-inset-top,0px));background:#fff;color:#000;border:2px solid #000;padding:.5rem .7rem}
+#bxp{position:absolute;left:6rem;right:6rem;top:calc(.8rem + env(safe-area-inset-top,0px));height:1.8rem;border:3px solid #000;border-radius:1rem;background:#fff;overflow:hidden}
+#bxp i{display:block;height:100%;width:0;background:#f2b705}
+#bxp span{position:absolute;inset:0;display:grid;place-items:center;font-size:.75rem;font-weight:700}
+#infoablak{border:3px solid #000;border-radius:1rem;background:#fff;color:#000;max-width:18rem;text-align:center}
+#infoablak button{background:#c4101f;color:#fff;padding:.6rem 1.2rem}
+#boss .pontok{flex:none;width:100%;padding:.5rem 0}
+#bvissza:disabled{opacity:.35}
+#bxp{left:5.6rem;right:8.8rem}
+#bfel{position:absolute;right:5.6rem;top:calc(.6rem + env(safe-area-inset-top,0px));background:#2fbf4a;color:#000;border:2px solid #000;padding:.5rem .4rem;min-width:2.8rem}
+#bzar{position:absolute;inset:0;z-index:5;display:grid;place-content:center;padding:2rem;background:#000d;color:#fff;text-align:center;font-weight:700;font-size:1.2rem}
+#bzar[hidden]{display:none}
+#boss #bvissza{z-index:6}
+#felold{max-width:80%}
+#bfablak{border:3px solid #000;border-radius:1rem;background:#fff;color:#000;text-align:center;width:min(19rem,92vw);box-sizing:border-box}
+#bflista button{display:block;width:100%;margin-bottom:.5rem;padding:.6rem;background:#eee;color:#000;border:2px solid #000}
+#bflista small{display:block}
+#bfablak form button{background:#c4101f;color:#fff;padding:.6rem 1.2rem}
+/* Álló, egyforma elrendezés telefonon és gépen */
+:root{--w:min(100vw,max(56.25vh,26rem))}
+body{max-width:min(30rem,var(--w));box-sizing:border-box}
+#kepernyo,#boss{left:calc((100% - var(--w))/2);right:auto;width:var(--w)}
+#kepernyo.nyitva,#boss.nyitva{box-shadow:0 0 0 100vmax #000}
+#menu{left:calc((100% - var(--w))/2);width:min(22rem,calc(var(--w)*.88))}
+#menu:not(.nyitva){transform:translateX(-100vw)}
+#faablak{width:var(--w);margin:0 auto}
+#faablak::backdrop{background:#000}
+#kepernyo.forgatva #tartalom{width:100vh;width:100dvh;height:var(--w)}
+#boss{padding-left:.4rem;padding-right:.4rem}
+#boss #bcim{width:100%;max-width:none;max-height:none;height:auto}
+#boss #arena{max-width:none}
+</style>
+</head>
+<body>
+<div id="sav" role="button" tabindex="0" aria-label="XP részletek"><div id="toltes"></div><span id="felirat"></span></div>
+<button id="beall" aria-label="Settings">⚙️</button><dialog id="beallitas" lang="en"><h2>Settings</h2><small>Version 0.1</small><p><label>Big numbers:<br><select id="szamf"><option value="betu">Letters (K, M, B, T, AA, AB…)</option><option value="tud">Scientific (1.00e24)</option></select></label></p><p><label>Click sound: <output id="hki"></output><br><input type="range" id="hangbe" min="0" max="100"></label></p><p><label>Music: <output id="zki"></output><br><input type="range" id="zenebe" min="0" max="100"></label></p><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="nevablak"><form id="nevform"><h2>Mi a neved?</h2><input id="nevbe" maxlength="16" autocomplete="off" aria-label="Név"><p id="nevhiba" role="alert"></p><button>Kezdés</button></form></dialog>
+<span id="nevki"></span>
+<dialog id="xpablak"><h2 id="xpcim"></h2><p id="xpszoveg"></p><form method="dialog"><button>Bezárás</button></form></dialog>
+<button id="nyit">☰ Menu</button>
+<button id="jgomb">🏅 Jelvények</button><dialog id="jablak"><h2>Jelvények</h2><ul id="jlista"></ul><form method="dialog"><button>Bezárás</button></form></dialog>
+<button id="katt" aria-label="Kattints a pontért">0</button>
+<div id="kombo"><span id="kszam"></span><div id="ksav"></div></div>
+<p id="info"></p>
+<div class="pontok" aria-hidden="true"><i></i><i class="itt"></i></div>
+<section id="kepernyo"><div id="tartalom"><button id="felold">Level 3 Unlock</button><div id="varos" hidden><svg id="rajz" viewBox="0 0 200 200" role="img" aria-label="A városod"></svg><details id="sugo"><summary>? Help</summary><p>A városodat fejlesztheted, ami különböző bónuszokat ad. A teljes városodat zoomolással láthatod.</p></details><div id="epitok"><button data-k="fal"></button><button data-k="bastya"></button><button data-k="torony"></button><button data-k="piac"></button><button data-k="raktar"></button><button data-k="banya"></button><button data-k="kovacs"></button></div></div><button id="forgat">⟳ Elfordítás</button><button id="vissza">Vissza</button><div class="pontok" aria-hidden="true"><i class="itt"></i><i></i></div></div><div id="fekete" hidden><p id="nep">Population: 0</p><svg id="graf" viewBox="0 0 300 160" role="img" aria-label="Population growth chart"></svg><dl id="attekint" lang="en"><dt>Population growth</dt><dd>0</dd><dt>Food produced</dt><dd>0</dd><dt>Food consumed</dt><dd>0</dd><dt>Gold</dt><dd>0</dd></dl><details id="sugo2"><summary>? Help</summary><p lang="en">Your population affects your points: each person gives a 0.0000001% bonus. Your population growth depends on your production buildings and your level.</p></details><button id="ki">Vissza</button></div><div id="szoba" lang="en" hidden><h2 id="szobacim"></h2><details id="sugo3"><summary>? Help</summary><p id="szobatext"></p></details><p id="zarva"></p><div id="asztal" hidden><svg viewBox="0 0 220 160" role="img" aria-label="Kovácsasztal"><path d="M30 95h14v55H30zM176 95h14v55h-14z" fill="#6b4423"/><path d="M15 80h190v18H15z" fill="#a8703c" stroke="#5c3a1c" stroke-width="3"/><path d="M55 38h80q-4 14-28 16v12h14v14H69V66h14V54Q62 52 55 38z" fill="#8d8f96" stroke="#d0d2d8" stroke-width="2"/><path d="M150 74l30-34" stroke="#c08a50" stroke-width="7"/><path d="M168 28l24 20-10 12-24-20z" fill="#777a82"/></svg></div><button id="ki2">Back</button></div></section>
+<aside id="menu" lang="en"><button id="zar">Close ✕</button><nav></nav><main></main></aside>
+<script>
+const TERMELOK=[['Cursor',15,.5],['Workshop',100,4],['Factory',1100,30]];
+const FEJL=[['Strong Finger','Click ×2',100,6],['Steel Finger','Click ×5',2500,20],['Turbo','Production ×2',5000,10]];
+const fejlAr=i=>FEJL[i][2]*FEJL[i][3]**s.fejl[i];
+const autoKell=()=>1000*.95**Math.floor(s.szint/100);
+const szintlep=()=>{while(s.xp>=kell()){s.xp-=kell();s.szint++}};
+const HATAR=50000;
+// Presztízsfa: közép, 4 irány (6 szint), belső és külső körgyűrű
+const FANEV={m:'Points',g:'Gold',b:'Boss Dmg',n:'Pop',p:'Prestige Pts'};
+const FA={s:{h:'p',v:.1,ar:0,x:0,y:0,elo:[]}};
+// fel, jobbra, le, balra (óramutató szerint)
+[['m',0,-1],['b',1,0],['g',0,1],['n',-1,0]].forEach(([h,dx,dy],d)=>[.1,.2,.3,.4,.5,.5].forEach((v,k)=>{
+  FA[`a${d}-${k}`]={h,v,ar:[1,2,3,4,6,10][k],x:dx*(k+1)*80,y:dy*(k+1)*80,elo:[k?`a${d}-${k-1}`:'s']};
+}));
+// gyűrűk: negyedenként 4 elem, az adott irány 3. szintjétől, illetve csúcsától indulva
+[['r',2,[.1,.2,.3,.4],[3,3,4,4]],['q',5,[.5,.6,.7,.8],[7,7,8,8]]].forEach(([g,k,ert,arak])=>{
+  for(let d=0;d<4;d++){
+    const a=FA[`a${d}-${k}`],b=FA[`a${(d+1)%4}-${k}`];
+    ert.forEach((v,j)=>FA[`${g}${d}-${j}`]={h:'p',v,ar:arak[j],x:a.x+(b.x-a.x)*(j+1)/5,y:a.y+(b.y-a.y)*(j+1)/5,elo:[j?`${g}${d}-${j-1}`:`a${d}-${k}`],veg:j==3?`a${(d+1)%4}-${k}`:null});
+  }
+});
+const megvett=()=>['s',...(s.fa||[]).filter(id=>FA[id])];
+const fah=h=>megvett().reduce((a,id)=>a+(FA[id].h==h?FA[id].v:0),0);
+const elkoltve=()=>megvett().reduce((a,id)=>a+FA[id].ar,0);
+// Élelmiszer és lakosság: legfeljebb 2% / óra
+const RATA=0.0000055007, RATA_NEP=RATA, RATA_FOGY=0.0000057729, INDULO=100;
+function gazdasag(dt){
+  s.fogySzorzo*=Math.pow(1+RATA_FOGY,dt);
+  const netto=s.szam-s.nep*1*s.fogySzorzo;
+  s.kaja=Math.max(0,s.kaja+Math.min(netto,Math.max(s.kaja,INDULO)*RATA)*dt);
+  const badge=0; // a jelvényeknek még nincs százalékos bónusza
+  s.nepno=Math.min(s.szint*(1+fah('n')+badge),Math.max(s.nep,INDULO)*RATA_NEP);
+  s.nep+=s.nepno*dt;
+}
+const pf=n=>n.toLocaleString('hu-HU',{maximumFractionDigits:2});
+const uj=()=>({szam:0,ossz:0,db:[0,0,0],fejl:[0,0,0],p:0,szint:0,xp:0,nyitott:0,fal:0,bastya:0,torony:0,piac:0,raktar:0,banya:0,kovacs:0,fa:[],nyers:{fa:0,ko:0,arany:0},auto:{},fut:{},lv:{},hat:{fa:1,ko:1,arany:1},hlv:{fa:0,ko:0,arany:0},fogySzorzo:1,blvl:1,bx:0,bf:{hp:0,gold:0,pont:0},kaja:0,nepno:0,epul:null,nep:0,graf:[0],v2:1});
+const kell=()=>100*1.01**s.szint;
+const mentes=()=>{try{localStorage.setItem('mentes',JSON.stringify(s))}catch(e){}};
+let s=uj(), ful=0, biztos=false;
+try{const m=JSON.parse(localStorage.getItem('mentes'));if(m){if(!m.v2){m.nep=0;m.graf=[0]}s=Object.assign(s,m)}}catch(e){}
+const $=q=>document.querySelector(q);
+const f=n=>{
+  const m=s.szamf=='tud'?'tud':'betu';
+  if(m=='tud'&&n>=1000)return n.toExponential(2).replace('+','');
+  if(m=='betu'&&n>=1000){
+    let i=Math.floor(Math.log10(n)/3),v=n/1000**i;
+    if(v>=999.995){v/=1000;i++}
+    const j=i-5,jel=j<0?['K','M','B','T'][i-1]:String.fromCharCode(65+Math.floor(j/26),65+j%26);
+    return v.toFixed(2)+' '+jel;
+  }
+  return n<1e6?Math.floor(n).toLocaleString('hu-HU'):new Intl.NumberFormat('hu-HU',{notation:'compact',maximumFractionDigits:2}).format(n);
+};
+const kicsiSzam=n=>n<1000?n.toLocaleString('hu-HU',{maximumFractionDigits:1}):f(n);
+const szorzo=()=>(1+s.p*.1)*(1+fah('m'))*(1+s.szint*.00999)*(1+s.nep*1e-9);
+let kombo=0,komboIdo;
+const bonusz=()=>Math.min(50,Math.floor(kombo/100)*10);
+const katt=()=>2**s.fejl[0]*5**s.fejl[1]*(1+fah('k'))*szorzo()*(1+bonusz()/100);
+function komboRajz(){
+  document.querySelector('#kombo').style.visibility=kombo?'visible':'hidden';
+  document.querySelector('#kszam').textContent=kombo+(bonusz()?` · +${bonusz()}%`:'');
+  document.querySelector('#ksav').style.width=`max(.5rem,${Math.min(100,kombo/5)}%)`;
+}
+const mp=()=>TERMELOK.reduce((a,t,i)=>a+t[2]*s.db[i]*2**Math.floor(s.db[i]/25),0)*2**s.fejl[2]*(1+fah('t'))*szorzo();
+const ar=i=>Math.ceil(TERMELOK[i][1]*1.12**s.db[i]*(1-fah('a')));
+const kap=()=>Math.round(Math.floor(s.ossz/HATAR)*(1+fah('p'))*100)/100;
+const ad=n=>{s.szam+=n;s.ossz+=n};
+function sorok(){
+  if(ful==0)return TERMELOK.map((t,i)=>[`${t[0]} (${s.db[i]})`,`+${t[2].toLocaleString('en-US')} / s base, ×2 every 25`,f(ar(i)),s.szam<ar(i)]);
+  if(ful==1)return FEJL.map((u,i)=>[`${u[0]} (level ${+s.fejl[i]})`,u[1],f(fejlAr(i)),s.szam<fejlAr(i)]);
+  if(ful==2)return [[`XP level: ${s.szint}`,`${Math.floor(s.xp)} / ${Math.ceil(kell())} XP. Click: 1 XP. ${Math.round(autoKell())} auto clicks: 1 XP. Each level: +0.999% income.`,'Collect',true]];
+  return [[`Prestige points: ${pf(s.p-elkoltve())}`,kap()?`+${pf(kap())} now. Total earned ${pf(s.p)}: +10% each. The rest resets.`:`You need ${f(HATAR)} total score this run. 1 point per ${f(HATAR)}.`,biztos?'Sure?':'Prestige',!kap()]];
+}
+const xpHatra=c=>{let o=-s.xp;for(let i=s.szint;i<c;i++)o+=100*1.01**i;return Math.max(0,Math.ceil(o))};
+function zarRajz(){
+  const z=document.querySelector('#bzar');if(!z)return;
+  z.hidden=s.szint>=20;
+  z.textContent=`🔒 Boss fight unlocks at level 20 · you are level ${s.szint} · ${xpHatra(20)} XP to go`;
+}
+function frissit(){
+  $('#katt').textContent=f(s.szam);
+  $('#toltes').style.width=Math.min(100,s.xp/kell()*100)+'%';
+  $('#felirat').textContent=`${s.szint}. szint: ${Math.floor(s.xp)} / ${Math.ceil(kell())} XP (${Math.floor(s.xp/kell()*100)}%)`;
+  s.nyitott=s.szint>=10?1:0;
+  $('#felold').textContent=`🔒 City unlocks at level 10 · ${xpHatra(10)} XP to go`;
+  $('#felold').disabled=true;
+  zarRajz();
+  $('#felold').hidden=!!s.nyitott;
+  varosRajz();nepRajz();
+  [`+${(s.nepno*3600).toFixed(2)} / hour`,`${f(s.kaja)} (+${f(s.szam)}/s)`,`${nf(s.nep*s.fogySzorzo)} /s`,pf(Math.floor(s.nyers.arany*10)/10)].forEach((v,i)=>$('#attekint').querySelectorAll('dd')[i].textContent=v);jelvFrissit();
+  $('#info').textContent=`Kattintás: +${kicsiSzam(katt())}, másodpercenként: ${kicsiSzam(mp())}`;
+  sorok().forEach((r,i)=>{const e=$('main').children[i];e.querySelector('b').textContent=r[0];e.querySelector('small').textContent=r[1];const g=e.querySelector('button');g.textContent=r[2];g.disabled=!!r[3]});
+}
+function epit(){
+  $('main').innerHTML=sorok().map((r,i)=>`<div class="sor"><span><b></b><small></small></span><button data-i="${i}"></button></div>`).join('');
+  [...$('nav').children].forEach((g,i)=>g.setAttribute('aria-pressed',i==ful));
+  if(ful==3){
+    const g=document.createElement('button');g.textContent='🌳 Tree';g.className='fagomb';
+    g.onclick=e=>{e.stopPropagation();biztos=false;faRajz();$('#faablak').showModal();faKozep()};
+    $('main .sor').append(g);
+  }
+  frissit();
+}
+function faRajz(){
+  const van=megvett(),szabad=s.p-elkoltve()+1e-9;
+  let vonal='',gombok='';
+  const el=(a,b,kesz)=>vonal+=`<line x1="${FA[a].x}" y1="${FA[a].y}" x2="${FA[b].x}" y2="${FA[b].y}" class="${kesz?'kesz':''}"/>`;
+  for(const [id,n] of Object.entries(FA)){
+    const kesz=van.includes(id),nyitva=n.elo.some(e=>van.includes(e));
+    n.elo.forEach(e=>el(e,id,kesz&&van.includes(e)));
+    if(n.veg)el(id,n.veg,kesz&&van.includes(n.veg));
+    gombok+=`<button data-id="${id}" class="${kesz?'kesz':''}" style="left:${n.x+520}px;top:${n.y+520}px" ${kesz||!nyitva||szabad<n.ar?'disabled':''}><b>${id=='s'?'Start ':''}+${Math.round(n.v*100)}%</b><span>${FANEV[n.h]}</span><small>${kesz?'✓':n.ar+' pt'}</small></button>`;
+  }
+  $('#fapont').textContent=`Prestige points: ${pf(s.p-elkoltve())}`;
+  $('#fasik').innerHTML=`<svg viewBox="-520 -520 1040 1040" aria-hidden="true">${vonal}</svg>${gombok}`;
+}
+// Pan és zoom
+const faNez={x:0,y:0,m:1},faUjj=new Map();
+let faHuzott=false;
+const faNezet=()=>$('#fasik').style.transform=`translate(${faNez.x}px,${faNez.y}px) scale(${faNez.m})`;
+function faNagyit(m,cx,cy){
+  m=Math.min(2.5,Math.max(.3,m));
+  faNez.x=cx-(cx-faNez.x)*m/faNez.m;faNez.y=cy-(cy-faNez.y)*m/faNez.m;faNez.m=m;faNezet();
+}
+const faHelyi=e=>{const r=$('#faterulet').getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+function faKozep(){
+  const t=$('#faterulet');faNez.m=.8;
+  faNez.x=t.clientWidth/2-520*faNez.m;faNez.y=t.clientHeight/2-520*faNez.m;faNezet();
+}
+document.body.insertAdjacentHTML('beforeend','<dialog id="faablak" lang="en" aria-label="Prestige tree"><div class="fafej"><h2>Prestige tree</h2><button id="fazar">Close ✕</button></div><p id="fapont"></p><div id="faterulet"><div id="fasik"></div></div></dialog>');
+$('#fazar').onclick=()=>$('#faablak').close();
+['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend'].forEach(t=>$('#faablak').addEventListener(t,e=>e.stopPropagation()));
+{
+  const t=$('#faterulet');
+  t.addEventListener('pointerdown',e=>{if(!faUjj.size)faHuzott=false;faUjj.set(e.pointerId,faHelyi(e))});
+  t.addEventListener('pointermove',e=>{
+    const regi=faUjj.get(e.pointerId);if(!regi)return;
+    const uj_=faHelyi(e);
+    if(!faHuzott&&faUjj.size<2&&Math.hypot(uj_[0]-regi[0],uj_[1]-regi[1])<6)return;
+    faHuzott=true;t.setPointerCapture(e.pointerId);
+    const masik=[...faUjj].find(([id])=>id!=e.pointerId)?.[1];
+    faUjj.set(e.pointerId,uj_);
+    if(masik){
+      const tav=p=>Math.hypot(p[0]-masik[0],p[1]-masik[1]);
+      faNez.x+=(uj_[0]-regi[0])/2;faNez.y+=(uj_[1]-regi[1])/2;
+      faNagyit(faNez.m*tav(uj_)/(tav(regi)||1),(uj_[0]+masik[0])/2,(uj_[1]+masik[1])/2);
+    }else{faNez.x+=uj_[0]-regi[0];faNez.y+=uj_[1]-regi[1];faNezet()}
+  });
+  ['pointerup','pointercancel'].forEach(n=>t.addEventListener(n,e=>faUjj.delete(e.pointerId)));
+  t.addEventListener('wheel',e=>{e.preventDefault();faNagyit(faNez.m*(e.deltaY<0?1.1:.9),...faHelyi(e))},{passive:false});
+  t.onclick=e=>{
+    const g=e.target.closest('button');if(faHuzott||!g||g.disabled)return;
+    s.fa=[...(s.fa||[]),g.dataset.id];mentes();faRajz();frissit();
+  };
+}
+['Buy','Upgrade','XP','Prestige'].forEach((n,i)=>{const g=document.createElement('button');g.textContent=n;g.onclick=()=>{ful=i;biztos=false;epit()};$('nav').append(g)});
+let ac;
+function hang(){
+  if(!he())return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.frequency.setValueAtTime(500+Math.random()*120,t);
+    o.frequency.exponentialRampToValueAtTime(180,t+.08);
+    g.gain.setValueAtTime(.2*he()/100,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+.09);
+    o.connect(g).connect(ac.destination);
+    o.start(t);o.stop(t+.1);
+  }catch(e){}
+}
+const koppint=()=>{kombo++;clearTimeout(komboIdo);komboIdo=setTimeout(()=>{kombo=0;komboRajz();frissit()},2000);komboRajz();hang();ad(katt());s.xp++;szintlep();frissit();csillag();mentes()};
+function effekt(x,y){
+  const uj_=(cls,szoveg,mozgas,ido)=>{
+    const el=document.createElement('span');
+    el.className=cls;el.textContent=szoveg;el.style.left=x+'px';el.style.top=y+'px';
+    document.body.append(el);
+    el.animate(mozgas,{duration:ido,easing:'ease-out'}).onfinish=()=>el.remove();
+  };
+  uj_('gyuru','',[{transform:'translate(-50%,-50%) scale(.2)',opacity:.9},{transform:'translate(-50%,-50%) scale(1.6)',opacity:0}],450);
+  uj_('plusz','+'+kicsiSzam(katt()),[{transform:'translate(-50%,-100%)',opacity:1},{transform:'translate(-50%,-320%)',opacity:0}],700);
+}
+const koppintok=new Set();
+$('#katt').addEventListener('pointerdown',e=>{
+  if(e.button!==0||koppintok.size>=2)return;
+  koppintok.add(e.pointerId);koppint();effekt(e.clientX,e.clientY);
+});
+const vege=e=>{koppintok.delete(e.pointerId);if(ac)ac.resume()};
+addEventListener('pointerup',vege);
+addEventListener('pointercancel',vege);
+$('#katt').onclick=e=>{if(e.detail===0)koppint()};
+function csillag(){
+  for(let i=0;i<4;i++){
+    const c=document.createElement('span');
+    c.className='csillag';c.textContent='★';
+    c.style.left=Math.max(4,Math.min(94,s.xp/kell()*100))+'%';
+    $('#sav').append(c);
+    const dx=Math.random()*60-30,dy=Math.random()*28-14;
+    c.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:`translate(${dx}px,calc(-50% + ${dy}px)) scale(1.3) rotate(180deg)`,opacity:0}],{duration:500,easing:'ease-out'}).onfinish=()=>c.remove();
+  }
+}
+const menu=v=>$('#menu').classList.toggle('nyitva',v);
+$('#nyit').onclick=()=>menu(true);
+$('#zar').onclick=()=>menu(false);
+let x0=0,y0=0;
+const EPULET={fal:['Fafal',500,1],bastya:['Bástya',200,6],torony:['Torony',1000,1],piac:['Piac',750,1],raktar:['Raktár',1000,1],banya:['Aranybánya',1500,1],kovacs:['Kovács',2000,1]};
+const SZOBA={piac:['Market','Here you can produce food.'],raktar:['Storage','Here you can see all your collectible items.'],banya:['Gold Mine','Here you can mine ores, which you need for your equipment.'],kovacs:['Blacksmith','Here you can craft equipment.']};
+let kep='';
+function varosRajz(){
+  if(s.epul&&Date.now()>=s.epul.vege){s[s.epul.k]++;s.epul=null;mentes()}
+  $('#varos').hidden=!s.nyitott;
+  for(const g of $('#epitok').children){
+    const k=g.dataset.k,[nev,ar,max]=EPULET[k],most=s.epul&&s.epul.k==k;
+    const t=most?`${nev}: épül…`:s.szam<ar?`${nev}: ${f(ar)} (még ${f(Math.ceil(ar-s.szam))})`:`${nev} ${s[k]}/${max}: ${f(ar)}`;
+    if(g.textContent!==t)g.textContent=t;
+    g.hidden=s[k]>=max;
+    g.disabled=!!s.epul||s[k]>=max||s.szam<ar;
+  }
+  const W=$('#varos').clientWidth,H=$('#varos').clientHeight;
+  const uj_=[s.fal,s.bastya,s.torony,s.piac,s.raktar,s.banya,s.kovacs,s.epul&&s.epul.k,s.szint>=25,W,H].join();
+  if(uj_==kep||!W)return;
+  kep=uj_;
+  nezet();
+  const a=28,b=W-28,c=80,d=H-170,kx=W/2,ky=(c+d)/2;
+  let h='';
+  if(s.fal)h+=`<rect x="${a}" y="${c}" width="${b-a}" height="${d-c}" fill="none" stroke="#8a5a2e" stroke-width="12" stroke-dasharray="9 1"/>`;
+  [[a,c],[b,c],[b,d],[a,d],[kx,c],[kx,d]].slice(0,s.bastya).forEach(([x,y])=>h+=`<rect x="${x-14}" y="${y-14}" width="28" height="28" rx="3" fill="#a8703c" stroke="#5c3a1c" stroke-width="3"/><path d="M${x-14} ${y}h28M${x} ${y-14}v28" stroke="#5c3a1c" stroke-width="2"/>`);
+  if(s.torony)h+=`<g id="fotorony" transform="translate(${kx-100} ${ky-100})">`+'<path d="M82 132V80h36v52z" fill="#a8703c" stroke="#5c3a1c" stroke-width="3"/><path d="M74 82L100 52l26 30z" fill="#9c3b2e"/><path d="M93 132v-18h14v18z" fill="#5c3a1c"/></g>';
+  const dx=W>H?150:90,dy=Math.max(45,Math.min(110,(d-c)/2-40));
+  if(s.piac)h+=`<g data-e="piac" transform="translate(${kx-dx} ${ky+dy-10})"><path d="M-22 0v22M22 0v22" stroke="#5c3a1c" stroke-width="4"/><path d="M-26 22h52v12h-52z" fill="#a8703c" stroke="#5c3a1c" stroke-width="2"/><circle cx="-12" cy="19" r="4" fill="#f2c14e"/><circle cx="0" cy="19" r="4" fill="#e8892b"/><circle cx="12" cy="19" r="4" fill="#b5d65a"/><path d="M-32 2L-22-18h44L32 2z" fill="#d33a2c" stroke="#8f2218" stroke-width="2"/></g>`;
+  if(s.raktar)h+=`<g data-e="raktar" transform="translate(${kx+dx} ${ky+dy})"><path d="M-28-6h56v30h-56z" fill="#c08a50" stroke="#5c3a1c" stroke-width="3"/><path d="M-34-6L0-26 34-6z" fill="#6b4423"/><path d="M-18 6h16v18h-16zM4 10h14v14H4z" fill="#8a5a2e" stroke="#3d2611" stroke-width="2"/></g>`;
+  if(s.banya)h+=`<g data-e="banya" transform="translate(${kx-dx} ${ky-dy})"><path d="M-34 22L-18-16 4-24 24-10 34 22z" fill="#8d8f96" stroke="#55575e" stroke-width="3"/><path d="M-12 22V4Q0-10 12 4v18z" fill="#222"/><circle cx="-19" cy="8" r="4" fill="#ffd23f"/><circle cx="18" cy="2" r="5" fill="#ffd23f"/><circle cx="8" cy="-15" r="3" fill="#ffd23f"/></g>`;
+  if(s.kovacs)h+=`<g data-e="kovacs" transform="translate(${kx+dx} ${ky-dy})"><path d="M12-30h10v20H12z" fill="#555"/><path d="M-28-6h56v30h-56z" fill="#9a9ca3" stroke="#4a4c52" stroke-width="3"/><path d="M-34-6L0-26 34-6z" fill="#3f4148"/><path d="M-14 8h28l-6 6h-4v6h6v4h-20v-4h6v-6h-4z" fill="#222"/></g>`;
+  if(s.epul){
+    const [x,y]={fal:[kx,c],bastya:[[a,c],[b,c],[b,d],[a,d],[kx,c],[kx,d]][s.bastya],torony:[kx,ky],piac:[kx-dx,ky+dy],raktar:[kx+dx,ky+dy],banya:[kx-dx,ky-dy],kovacs:[kx+dx,ky-dy]}[s.epul.k];
+    h+=`<g transform="translate(${x} ${y})" pointer-events="none"><path d="M-30 28V-30M0 28V-30M30 28V-30M-34-24H34M-34 2H34M-30 28L0 2 30 28M-30 2L0-24 30 2" fill="none" stroke="#e0b070" stroke-width="3"/><g><path d="M0 0v-22" stroke="#5c3a1c" stroke-width="5"/><path d="M-9-28h18v10H-9z" fill="#555"/><animateTransform attributeName="transform" type="rotate" values="-45;30;-45" dur="0.5s" repeatCount="indefinite"/></g>${[-18,4,20].map((px,i)=>`<circle cx="${px}" cy="26" r="3" fill="#d9c9a3"><animate attributeName="r" values="2;9" dur="0.6s" begin="${i*.2}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="0.6s" begin="${i*.2}s" repeatCount="indefinite"/></circle>`).join('')}</g>`;
+  }
+  if(s.kovacs&&s.szint<25)h+=`<text x="${kx+dx}" y="${ky-dy+12}" text-anchor="middle" font-size="26" pointer-events="none">🔒</text>`;
+  $('#rajz').innerHTML=h;
+}
+$('#epitok').onclick=e=>{
+  const g=e.target.closest('button');if(!g||g.disabled)return;
+  const k=g.dataset.k,ar=EPULET[k][1];
+  if(s.epul||s.szam<ar)return;
+  s.szam-=ar;s.epul={k,vege:Date.now()+2000};frissit();mentes();
+};
+let z=1,ox=0,oy=0,moz=false,kezd=[0,0];
+const ujjak=new Map();
+function nezet(){
+  const W=$('#varos').clientWidth,H=$('#varos').clientHeight;
+  ox=Math.max(0,Math.min(ox,W-W/z));oy=Math.max(0,Math.min(oy,H-H/z));
+  $('#rajz').setAttribute('viewBox',`${ox} ${oy} ${W/z} ${H/z}`);
+}
+function nagyit(uz){
+  const W=$('#varos').clientWidth,H=$('#varos').clientHeight,cx=ox+W/z/2,cy=oy+H/z/2;
+  z=Math.max(1,Math.min(3,uz));ox=cx-W/z/2;oy=cy-H/z/2;nezet();
+}
+$('#rajz').addEventListener('wheel',e=>{e.preventDefault();nagyit(e.deltaY<0?z*1.15:z/1.15)},{passive:false});
+$('#rajz').addEventListener('pointerdown',e=>{
+  ujjak.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ujjak.size==1){moz=false;kezd=[e.clientX,e.clientY]}else moz=true;
+  if(z>1||ujjak.size>1){e.stopPropagation();lent=false}
+});
+addEventListener('pointermove',e=>{
+  const p=ujjak.get(e.pointerId);if(!p)return;
+  const uj_=[e.clientX,e.clientY];
+  if(Math.hypot(uj_[0]-kezd[0],uj_[1]-kezd[1])>8)moz=true;
+  if(ujjak.size==2){
+    const m=[...ujjak].find(v=>v[0]!=e.pointerId)[1];
+    nagyit(z*Math.hypot(uj_[0]-m[0],uj_[1]-m[1])/(Math.hypot(p[0]-m[0],p[1]-m[1])||1));
+  }else if(z>1){
+    let dx=uj_[0]-p[0],dy=uj_[1]-p[1];
+    if($('#kepernyo').classList.contains('forgatva'))[dx,dy]=[dy,-dx];
+    ox-=dx/z;oy-=dy/z;nezet();
+  }
+  ujjak.set(e.pointerId,uj_);
+});
+const elenged=e=>ujjak.delete(e.pointerId);
+addEventListener('pointerup',elenged);
+addEventListener('pointercancel',elenged);
+const megnyit=e=>{
+  if(moz)return;
+  if(e.target.closest('#fotorony'))$('#fekete').hidden=false;
+  const g=e.target.closest('[data-e]');
+  if(g){const [cim,szoveg]=SZOBA[g.dataset.e];$('#szobacim').textContent=cim;$('#szobatext').textContent=szoveg;$('#sugo3').open=false;const zarva=g.dataset.e==='kovacs'&&s.szint<25;$('#zarva').textContent=zarva?`🔒 Unlocks at level 25 (you are level ${s.szint}).`:'';$('#banyapanel').hidden=g.dataset.e!=='banya';$('#piacpanel').hidden=g.dataset.e!=='piac';piacRajz();$('#asztal').hidden=g.dataset.e!=='kovacs'||zarva;$('#szoba').hidden=false}
+};
+const EIKON={fa:'🪵',ko:'🪨',arany:'🪙'},ENEV={fa:'Wood',ko:'Stone',arany:'Gold'},AR={fa:1000,ko:1000,arany:100};
+document.body.insertAdjacentHTML('beforeend','<dialog id="valaszto" lang="en"><h2 id="vcim"></h2><div><button id="vfel" aria-label="Upgrade">⬆</button><button id="vstat" aria-label="Stats">📊</button></div><form method="dialog"><button>Close</button></form></dialog><dialog id="felablak" lang="en"><h2 id="fcim"></h2><p id="fszoveg"></p><button id="fvesz">Upgrade</button><form method="dialog"><button>Close</button></form></dialog>');
+let valasztott=null,celElem=null;
+$('#rajz').addEventListener('click',e=>{
+  const el=e.target.closest('#fotorony,[data-e]');if(!el||moz)return;
+  celElem=el;valasztott=el.id=='fotorony'?'torony':el.dataset.e;
+  $('#vcim').textContent=EPULET[valasztott][0];$('#valaszto').showModal();
+});
+$('#vstat').onclick=()=>{$('#valaszto').close();megnyit({target:celElem})};
+function felRajz(){
+  const k=valasztott,lv=s.lv[k]||0;
+  $('#fcim').textContent=`${EPULET[k][0]} – level ${lv}`;
+  $('#fszoveg').textContent=lv?'The next level is coming soon.':Object.keys(AR).map(n=>`${EIKON[n]} ${Math.floor(s.nyers[n])} / ${AR[n]}`).join('\n');
+  $('#fvesz').hidden=!!lv;
+  $('#fvesz').disabled=Object.keys(AR).some(n=>s.nyers[n]<AR[n]);
+}
+$('#vfel').onclick=()=>{$('#valaszto').close();felRajz();$('#felablak').showModal()};
+$('#fvesz').onclick=()=>{
+  if(Object.keys(AR).some(n=>s.nyers[n]<AR[n]))return;
+  for(const n in AR)s.nyers[n]-=AR[n];
+  s.lv={...s.lv,[valasztott]:1};mentes();felRajz();
+};
+$('#szoba').insertAdjacentHTML('beforeend','<div id="banyapanel" hidden>'+Object.keys(AR).map(n=>`<div class="nyers" data-n="${n}"><button class="termel" aria-label="Produce ${ENEV[n]}"><span>${EIKON[n]}</span><i><b></b></i><small></small></button><div><button class="auto">⚙ Auto (100 ${EIKON[n]})</button><button class="zold" aria-label="Upgrade ${ENEV[n]}"></button></div></div>`).join('')+'</div>');
+$('#banyapanel').onclick=e=>{
+  const g=e.target.closest('button'),n=g&&g.closest('.nyers').dataset.n;if(!g)return;
+  if(g.classList.contains('termel')&&!s.fut[n])s.fut[n]=Date.now()+2000;
+  if(g.classList.contains('auto')&&!s.auto[n]&&s.nyers[n]>=100){s.nyers[n]-=100;s.auto[n]=1;s.fut[n]=s.fut[n]||Date.now()+2000}
+  if(g.classList.contains('zold')&&s.nyers[n]>=hatAr(n)){
+    s.nyers[n]-=hatAr(n);s.hlv={...s.hlv,[n]:s.hlv[n]+1};
+    s.hat={...s.hat,[n]:s.hat[n]*(1.001+Math.random()*.001)}; // +0,1–0,2%
+  }
+  mentes();banyaRajz();
+};
+const hatAr=n=>Math.ceil(10*1.15**s.hlv[n]),hozam=n=>s.hat[n]*(n=='arany'?1+fah('g'):1);
+function banyaRajz(){
+
+  const most=Date.now();
+  for(const n in AR){
+    if(s.fut[n]&&most>=s.fut[n]){s.nyers[n]+=hozam(n);s.fut[n]=s.auto[n]?most+2000:0}
+    const e=$(`.nyers[data-n="${n}"]`),hatra=s.fut[n]?Math.max(0,s.fut[n]-most):0;
+    e.querySelector('b').style.width=(s.fut[n]?100-hatra/20:0)+'%';
+    e.querySelector('small').textContent=`${ENEV[n]}: ${pf(Math.floor(s.nyers[n]*100)/100)} · ${pf(hozam(n)*30)}/min · ${s.fut[n]?(hatra/1000).toFixed(1)+' s left':'tap to produce'}`;
+    const a=e.querySelector('.auto');a.hidden=!!s.auto[n];a.disabled=s.nyers[n]<100;
+    const z_=e.querySelector('.zold');z_.textContent=`⬆ ${hatAr(n)} ${EIKON[n]}`;z_.disabled=s.nyers[n]<hatAr(n);
+  }
+}
+setInterval(banyaRajz,100);
+$('#szoba').insertAdjacentHTML('beforeend','<dl id="piacpanel" hidden><dt>🪵 Wood</dt><dd></dd><dt>🪨 Stone</dt><dd></dd><dt>🪙 Gold</dt><dd></dd></dl>');
+function piacRajz(){
+  ['fa','ko','arany'].forEach((n,i)=>$('#piacpanel').querySelectorAll('dd')[i].textContent=pf(Math.floor(s.nyers[n]*100)/100));
+}
+setInterval(piacRajz,100);
+$('#ki2').onclick=()=>$('#szoba').hidden=true;
+$('#ki').onclick=()=>$('#fekete').hidden=true;
+let gIdo=0;
+const nf=n=>n<1e6?n.toLocaleString('hu-HU',{minimumFractionDigits:3,maximumFractionDigits:3}):f(n);
+function nepRajz(){
+  $('#nep').textContent='Population: '+nf(s.nep);
+  if(Date.now()-gIdo<1000)return;
+  gIdo=Date.now();
+  s.graf=[...s.graf,s.nep].slice(-60);
+  const max=Math.max(...s.graf),min=Math.min(...s.graf),kul=max-min||1;
+  const pont=s.graf.map((v,i)=>`${10+i*280/59},${140-(v-min)/kul*115}`).join(' ');
+  $('#graf').innerHTML=`<path d="M10 20V140H290" fill="none" stroke="#777"/><polyline points="${pont}" fill="none" stroke="#6fdc6f" stroke-width="3"/><text x="14" y="16" fill="currentColor" font-size="12">${nf(max)}</text><text x="14" y="154" fill="#aaa" font-size="11">${nf(min)}</text><text x="290" y="156" text-anchor="end" fill="#aaa" font-size="11">last 60 seconds</text>`;
+}
+const TILTOTT=['fasz','geci','kurv','picsa','pina','segg','buzi','kocsog','ribanc','bazmeg','bazdmeg','anyad','nigg','fuck','shit','bitch','cunt','fagg','retard','porn','hitler','nazi'];
+function nevHiba(n){
+  if(n.length<3)return 'Legalább 3 karakter legyen.';
+  if(!/^[\p{L}\p{N} _-]+$/u.test(n))return 'Csak betű, szám, szóköz, _ és - lehet.';
+  const a=n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[013457]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t'})[c]).replace(/[^a-z]/g,'');
+  const b=a.replace(/(.)\1+/g,'$1');
+  return TILTOTT.some(t=>a.includes(t)||b.includes(t))?'Ez a név sértő lehet, válassz másikat.':'';
+}
+const nevMutat=()=>{$('#nevki').textContent=s.nev||''};
+const nevKell=()=>!s.nev||!!nevHiba(s.nev);
+$('#nevablak').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#nevablak').addEventListener('cancel',e=>e.preventDefault());
+$('#nevablak').addEventListener('close',()=>{if(nevKell())$('#nevablak').showModal()});
+$('#nevform').onsubmit=e=>{
+  e.preventDefault();
+  const n=$('#nevbe').value.trim(),hiba=nevHiba(n);
+  $('#nevhiba').textContent=hiba;
+  if(!hiba){s.nev=n;mentes();nevMutat();$('#nevablak').close()}
+};
+if(nevKell())$('#nevablak').showModal();
+nevMutat();
+const xpNyit=()=>{
+  $('#xpcim').textContent=`${s.szint}. szint`;
+  $('#xpszoveg').textContent=`XP: ${f(s.xp)} / ${f(Math.ceil(kell()))}\nKövetkező szintig: ${f(Math.ceil(kell()-s.xp))} XP\nSzintbónusz: +${(s.szint*.999).toLocaleString('hu-HU',{maximumFractionDigits:3})}% bevétel`;
+  $('#xpablak').showModal();
+};
+$('#sav').onclick=xpNyit;
+$('#sav').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();xpNyit()}};
+const JELVENY=[
+  ['elso','Első kattintás',()=>s.xp>0||s.szint>0],
+  ['sz3','3. XP szint',()=>s.szint>=3],
+  ['sz10','10. XP szint',()=>s.szint>=10],
+  ['kombo','100-as kombó',()=>kombo>=100],
+  ['prest','Első prestige',()=>s.p>0],
+  ['varos','Teljes város',()=>s.fal&&s.bastya>=6&&s.torony&&s.piac&&s.raktar&&s.banya&&s.kovacs],
+  ['millio','1 millió pont egy körben',()=>s.ossz>=1e6]
+];
+function jelvFrissit(){
+  s.jelv=s.jelv||{};
+  JELVENY.forEach(([id,,kesz])=>{if(kesz())s.jelv[id]=1});
+}
+$('#jgomb').onclick=()=>{
+  jelvFrissit();
+  $('#jlista').innerHTML=JELVENY.map(([id,nev])=>`<li class="${s.jelv[id]?'megvan':''}">${s.jelv[id]?'🏅':'🔒'} ${nev}</li>`).join('');
+  $('#jablak').showModal();
+};
+const lap=v=>$('#kepernyo').classList.toggle('nyitva',v);
+const he=()=>s.hEro??(s.nema?0:100),ze=()=>s.zEro??(s.nincsZene?0:100);
+function csuszkak(){$('#hangbe').value=he();$('#zenebe').value=ze();$('#hki').textContent=he();$('#zki').textContent=ze()}
+$('#beallitas').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#beall').onclick=()=>{csuszkak();$('#szamf').value=s.szamf=='tud'?'tud':'betu';$('#beallitas').showModal()};
+$('#szamf').onchange=e=>{s.szamf=e.target.value;frissit();mentes()};
+$('#hangbe').oninput=e=>{s.hEro=+e.target.value;csuszkak();mentes()};
+$('#hangbe').onchange=hang;
+const AKKORD=[[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,59,64]];
+let zg,utem=0;
+function hangjegy(m,mikor,hossz,ero){
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type='triangle';o.frequency.value=440*2**((m-69)/12);
+  g.gain.setValueAtTime(0,mikor);
+  g.gain.linearRampToValueAtTime(ero,mikor+hossz*.3);
+  g.gain.linearRampToValueAtTime(0,mikor+hossz);
+  o.connect(g).connect(zg);o.start(mikor);o.stop(mikor+hossz);
+}
+function zene(){
+  if(!ze()||!ac||ac.state!='running'||document.hidden)return;
+  const t=ac.currentTime+.05;
+  AKKORD[utem++%4].forEach(m=>hangjegy(m,t,4.5,.025));
+  for(let i=0;i<4;i++)if(Math.random()<.6)hangjegy([72,74,76,79,81][Math.random()*5|0],t+i,1.4,.03);
+}
+function zeneIndit(){
+  if(zg||!ze())return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    zg=ac.createGain();zg.gain.value=document.querySelector('#boss.nyitva')?0:ze()/100;zg.connect(ac.destination);
+    ac.resume().then(()=>{zene();setInterval(zene,4000)});
+  }catch(e){}
+}
+addEventListener('click',zeneIndit,true);
+$('#zenebe').oninput=e=>{s.zEro=+e.target.value;csuszkak();mentes();if(zg)zg.gain.value=ze()/100;else zeneIndit()};
+$('#forgat').onclick=()=>$('#kepernyo').classList.toggle('forgatva');
+$('#vissza').onclick=()=>lap(false);
+document.body.insertAdjacentHTML('beforeend','<section id="boss" lang="en"><svg id="bcim" viewBox="0 0 300 125" role="img" aria-label="Boss fight"></svg><div id="arena"><canvas id="terep"></canvas><div id="ora">10:00</div><div id="bhp"><i></i><span></span></div><p id="uzenet" hidden></p><svg id="hos" viewBox="0 0 40 52" aria-label="Your hero"><path d="M12 30h16l3 16H9z" fill="#2456c8" stroke="#000" stroke-width="2"/><path d="M13 46v5M27 46v5" stroke="#000" stroke-width="5"/><circle cx="20" cy="18" r="11" fill="#f1c59b" stroke="#000" stroke-width="2"/><path d="M8 16Q10 2 20 3t12 13z" fill="#9aa0aa" stroke="#000" stroke-width="2"/><circle cx="16" cy="20" r="1.8"/><circle cx="24" cy="20" r="1.8"/><path d="M33 44V20l3-6 3 6v24z" fill="#ddd" stroke="#000"/></svg></div><div id="vezer"><button id="bstart">Start run</button><button id="bstop" disabled>Stop</button></div><div id="joy" aria-label="Joystick"><div id="gomb"></div></div><div id="bzar" hidden></div><button id="bfel" aria-label="Soldier upgrades">⬆</button><button id="bvissza">Back</button><button id="binfo">ℹ Info</button><div id="bxp"><i></i><span></span></div><div class="pontok" aria-hidden="true"><i class="itt"></i><i></i><i></i></div></section>');
+document.querySelectorAll('#kepernyo .pontok,body>.pontok').forEach(d=>d.prepend(document.createElement('i')));
+{
+  let cs='';
+  for(let i=0;i<16;i++){
+    const x=40+Math.random()*220,h=10+Math.random()*50,w=3+Math.random()*4;
+    cs+=`<g class="csepp" style="animation-delay:${Math.random()*2}s"><rect x="${x}" y="52" width="${w}" height="${h}" rx="${w/2}" fill="#c4101f"/><circle cx="${x+w/2}" cy="${52+h}" r="${w*.75}" fill="#c4101f"/></g>`;
+  }
+  $('#bcim').innerHTML=cs+'<text x="150" y="58" text-anchor="middle" font-family="Unbounded,system-ui,sans-serif" font-weight="900" font-size="34" fill="#000" stroke="#e0101f" stroke-width="7" paint-order="stroke" textLength="284" lengthAdjust="spacingAndGlyphs">BOSS FIGHT</text>';
+}
+let jx=0,jy=0,hx=.5,hy=.6,ido=0,fut_=0,ujj=null;
+function mozog(t){
+  const a=$('#arena'),k=$('#hos'),w=a.clientWidth-k.clientWidth,m=a.clientHeight-k.clientHeight,dt=Math.min(.05,(t-ido)/1000||0);ido=t;
+  hx=Math.min(1,Math.max(0,hx+jx*220*(m_.lab||1)*dt/w));hy=Math.min(1,Math.max(0,hy+jy*220*(m_.lab||1)*dt/m));
+  k.style.transform=`translate(${hx*w}px,${hy*m}px)`;
+  harc(dt,hx*w+20,hy*m+26,a);
+  fut_=requestAnimationFrame(mozog);
+}
+// Harc: 10 perces kör, 2 ellenség/mp, percenként duplázódik
+const KOR=600,MAXELL=300,ALAPHP=25;
+let fut2=false,valaszt=false,kor=0,ellensegek=[],gyujt=0,utes=0,oltek=0,hp=ALAPHP,kov=20,m_={},kopp=0;
+const bkell=()=>Math.ceil(10*1.1**(s.blvl-1)*1.2**Math.floor(s.blvl/10)-1e-9),maxhp=()=>ALAPHP*m_.hp*(1+.01*s.bf.hp),szabad=()=>s.blvl-1-s.bf.hp-s.bf.gold-s.bf.pont;
+const SZINEK=['#3d8b2f','#7b3fb5','#d9731a','#1f77c9','#c4101f','#111111','#e0c21a','#17a398','#d94f9b','#8a5a2e','#f2f2f2','#5a6b1f','#243a8f','#7a0f16'];
+// [buff neve, kulcs, mérték, debuff neve, kulcs, mérték] – a buff mindig nagyobb
+const KARTYAK=[['+10% max HP','hp',.1,'Enemies hit 8% harder','ero',.08],['+10% XP','xp',.1,'Enemies move 8% faster','seb',.08],['+15% attack speed','utem',.15,'−10% max HP','hp',-.1],['+20% attack range','tav',.2,'10% more enemies','szam',.1],['+50% targets per swing','cel',.5,'−15% move speed','lab',-.15],['+20% move speed','lab',.2,'−10% XP','xp',-.1]];
+function xpRajz(){
+  $('#bfel').textContent=szabad()>0?`⬆ ${szabad()}`:'⬆';
+  $('#bxp i').style.width=Math.min(100,s.bx/bkell()*100)+'%';
+  $('#bxp span').textContent=`Lv ${s.blvl} · ${Math.floor(s.bx*10)/10}/${bkell()} XP`;
+}
+function hpRajz(){
+  $('#bhp i').style.width=Math.max(0,hp/maxhp()*100)+'%';
+  $('#bhp span').textContent=`HP ${Math.ceil(Math.max(0,hp))}/${Math.round(maxhp()*10)/10}`;
+}
+function nullaz(){m_={hp:1,xp:1,ero:1,seb:1,utem:1,tav:1,szam:1,cel:1,lab:1};kor=0;gyujt=0;utes=0;oltek=0;kov=20;ellensegek=[];hp=maxhp();hpRajz()}
+function korVege(cim){
+  fut2=false;valaszt=false;ellensegek=[];
+  $('#uzenet').textContent=`${cim} ${oltek} kills.`;$('#uzenet').hidden=false;
+  $('#bstart').disabled=false;$('#bstop').disabled=true;$('#bvissza').disabled=false;mentes();
+}
+function kartyak(){
+  valaszt=true;elenged_();
+  const ket=[...KARTYAK].sort(()=>Math.random()-.5).slice(0,2);
+  $('#lapok').innerHTML=ket.map((k,i)=>`<button data-i="${KARTYAK.indexOf(k)}"><b>${k[0]}</b><span>${k[3]}</span></button>`).join('');
+  $('#kartyaablak').showModal();
+}
+function bfRajz(){
+  $('#bfpont').textContent=`Points: ${szabad()} (1 per XP level)`;
+  [...$('#bflista').children].forEach(g=>{const k=g.dataset.k,n=s.bf[k];
+    g.querySelector('small').textContent={hp:`+1% max HP · now +${n}%`,gold:`+0.1 gold per kill · now ${pf(n/10)}`,pont:`+1 game point per kill · now ${n}`}[k];
+    g.disabled=szabad()<1});
+}
+function harc(dt,px,py,a){
+  const c=$('#terep'),W=a.clientWidth,H=a.clientHeight;
+  if(c.width!=W||c.height!=H){c.width=W;c.height=H}
+  const g=c.getContext('2d');g.clearRect(0,0,W,H);
+  const tav=55*(m_.tav||1);
+  if(fut2&&!valaszt){
+    const perc=Math.floor(kor/60);
+    kor+=dt;gyujt+=dt*2*2**perc*m_.szam;utes+=dt;
+    for(;gyujt>=1;gyujt--){
+      if(ellensegek.length>=MAXELL)continue;
+      const v=Math.random(),o=Math.random()<.5;
+      const e=o?{x:v*W,y:Math.random()<.5?0:H}:{x:Math.random()<.5?0:W,y:v*H};
+      e.t=Math.random()*Math.min(SZINEK.length,5+perc)|0;e.cd=0;ellensegek.push(e);
+    }
+    for(const e of ellensegek){
+      const x=px-e.x,y=py-e.y,d=Math.hypot(x,y);
+      if(d>18){e.x+=x/d*45*m_.seb*dt;e.y+=y/d*45*m_.seb*dt}
+      else if((e.cd-=dt)<=0){e.cd=1;hp-=m_.ero;hpRajz()}
+    }
+    if(utes>=.35/m_.utem){
+      utes=0;
+      const cel=new Set(ellensegek.map(e=>[Math.hypot(px-e.x,py-e.y),e]).filter(v=>v[0]<=tav).sort((a,b)=>a[0]-b[0]).slice(0,Math.round(2*m_.cel)).map(v=>v[1]));
+      if(cel.size){
+        ellensegek=ellensegek.filter(e=>!cel.has(e));oltek+=cel.size;puff();
+        s.nyers.arany+=.1*s.bf.gold*cel.size;ad(s.bf.pont*cel.size);
+        s.bx=Math.round((s.bx+cel.size*m_.xp)*100)/100;
+        while(s.bx>=bkell()){s.bx=Math.round((s.bx-bkell())*100)/100;s.blvl++}
+        xpRajz();
+      }
+    }
+    if(hp<=0)korVege('You fell!');
+    else if(kor>=KOR)korVege('Run complete!');
+    else if(oltek>=kov){kov+=20;kartyak()}
+    g.strokeStyle=`rgba(255,255,255,${Math.max(0,.8-utes*4)})`;g.lineWidth=4;g.beginPath();g.arc(px,py,tav,0,7);g.stroke();
+  }
+  g.strokeStyle='#000';g.lineWidth=2;
+  for(const e of ellensegek){
+    const {x,y,t}=e,f_=t%3;g.fillStyle=SZINEK[t];g.beginPath();
+    if(f_==0)g.arc(x,y,8,0,7);else if(f_==1)g.rect(x-7,y-7,14,14);else{g.moveTo(x,y-10);g.lineTo(x+9,y+7);g.lineTo(x-9,y+7);g.closePath()}
+    g.fill();g.stroke();
+    g.fillStyle=t==10?'#000':'#fff';g.fillRect(x-4,y-2,3,3);g.fillRect(x+1,y-2,3,3);
+    if(t>=6){g.fillStyle=SZINEK[(t+4)%14];g.fillRect(x-7,y-12,3,5);g.fillRect(x+4,y-12,3,5)}
+  }
+  const mp_=Math.ceil(Math.max(0,KOR-kor));
+  $('#ora').textContent=`${Math.floor(mp_/60)}:${String(mp_%60).padStart(2,'0')}`;
+}
+// Saját harci zene és ölés-hang (WebAudio, generált)
+let bg,bint,lep=0;
+function szol(m,hossz,ero,tipus,cel,vegf){
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+.02;
+  o.type=tipus;o.frequency.setValueAtTime(440*2**((m-69)/12),t);
+  if(vegf)o.frequency.exponentialRampToValueAtTime(vegf,t+hossz);
+  g.gain.setValueAtTime(ero,t);g.gain.exponentialRampToValueAtTime(.001,t+hossz);
+  o.connect(g).connect(cel);o.start(t);o.stop(t+hossz);
+}
+function puff(){
+  if(!ac||!he()||Date.now()-kopp<90)return;kopp=Date.now();
+  szol(62+Math.random()*10,.08,.08*he()/100,'square',ac.destination,70);
+}
+function harcZene(v){
+  clearInterval(bint);if(bg){bg.disconnect();bg=null}
+  if(zg)zg.gain.value=v?0:ze()/100;
+  if(!v||!ze())return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    bg=ac.createGain();bg.gain.value=ze()/100;bg.connect(ac.destination);lep=0;
+    bint=setInterval(()=>{
+      if(document.hidden||ac.state!='running')return;
+      const i=lep%8,alap=[0,0,-4,-2][(lep>>3)%4],dal=[69,0,72,71,69,0,76,74][i];
+      szol(33+alap+[0,0,12,0,3,0,10,7][i],.17,.09,'sawtooth',bg);
+      if(i%4==0)szol(43,.15,.25,'sine',bg,40);
+      if(i%4==2)szol(70,.07,.05,'square',bg,90);
+      if(dal&&(lep>>5)%2)szol(dal+alap,.18,.04,'square',bg);
+      lep++;
+    },200);
+  }catch(e){}
+}
+$('#bstart').onclick=()=>{nullaz();fut2=true;$('#uzenet').hidden=true;$('#bstart').disabled=true;$('#bstop').disabled=false;$('#bvissza').disabled=true};
+$('#bstop').onclick=()=>korVege('Run stopped.');
+document.body.insertAdjacentHTML('beforeend','<dialog id="kartyaablak" lang="en"><h2>Choose a card</h2><div id="lapok"></div></dialog>');
+$('#kartyaablak').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#kartyaablak').addEventListener('cancel',e=>e.preventDefault());
+$('#lapok').onclick=e=>{
+  const g=e.target.closest('button');if(!g)return;
+  const k=KARTYAK[g.dataset.i],regi=maxhp();
+  m_[k[1]]+=k[2];m_[k[4]]=Math.max(.3,m_[k[4]]+k[5]);
+  hp=Math.min(maxhp(),hp+Math.max(0,maxhp()-regi));hpRajz();
+  $('#kartyaablak').close();valaszt=false;
+};
+nullaz();
+document.body.insertAdjacentHTML('beforeend','<dialog id="bfablak" lang="en"><h2>Soldier upgrades</h2><p id="bfpont"></p><div id="bflista"><button data-k="hp"><b>Health</b><small></small></button><button data-k="gold"><b>Gold hunter</b><small></small></button><button data-k="pont"><b>Point hunter</b><small></small></button></div><form method="dialog"><button>Close</button></form></dialog>');
+$('#bfablak').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#bfel').onclick=()=>{elenged_();valaszt=true;bfRajz();$('#bfablak').showModal()};
+$('#bfablak').addEventListener('close',()=>valaszt=false);
+$('#bflista').onclick=e=>{
+  const g=e.target.closest('button');if(!g||szabad()<1)return;
+  const k=g.dataset.k,regi=maxhp();s.bf={...s.bf,[k]:s.bf[k]+1};
+  hp+=maxhp()-regi;hpRajz();bfRajz();xpRajz();mentes();
+};
+document.body.insertAdjacentHTML('beforeend','<dialog id="infoablak" lang="en"><h2>Training ground</h2><p>Here you can train your soldier, so you can take on stronger bosses later.</p><p>Move with the joystick. Your soldier strikes nearby enemies automatically. Each kill gives 1 XP. Every 20 kills, pick a card.</p><form method="dialog"><button>Got it</button></form></dialog>');
+$('#infoablak').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#binfo').onclick=()=>{elenged_();$('#infoablak').showModal()};
+const elenged_=()=>{ujj=null;jx=jy=0;$('#gomb').style.transform=''};
+function bossLap(v){
+  if(!v&&fut2)return; // futó harc alatt nem lehet elhagyni
+  if($('#boss').classList.contains('nyitva')!=v)harcZene(v&&s.szint>=20);
+  $('#boss').classList.toggle('nyitva',v);zarRajz();cancelAnimationFrame(fut_);elenged_();ido=0;
+  if(v){xpRajz();fut_=requestAnimationFrame(mozog)}
+}
+$('#bvissza').onclick=()=>bossLap(false);
+const huz=e=>{
+  const r=$('#joy').getBoundingClientRect(),R=r.width/2;
+  let x=(e.clientX-r.left-R)/R,y=(e.clientY-r.top-R)/R;const d=Math.max(1,Math.hypot(x,y));jx=x/d;jy=y/d;
+  $('#gomb').style.transform=`translate(${jx*R*.6}px,${jy*R*.6}px)`;
+};
+$('#joy').addEventListener('pointerdown',e=>{e.stopPropagation();ujj=e.pointerId;$('#joy').setPointerCapture(ujj);huz(e)});
+$('#joy').addEventListener('pointermove',e=>{if(e.pointerId===ujj)huz(e)});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>$('#joy').addEventListener(n,e=>{if(e.pointerId===ujj)elenged_()}));
+let huzott=false,lent=false;
+addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;lent=true;huzott=false});
+addEventListener('pointercancel',()=>{lent=false});
+addEventListener('pointerup',e=>{
+  if(!lent)return;lent=false;
+  const dx=e.clientX-x0,dy=e.clientY-y0;
+  if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy))return;
+  huzott=true;setTimeout(()=>huzott=false,50);
+  if($('#menu').classList.contains('nyitva')){if(dx<0)menu(false)}
+  else if($('#boss').classList.contains('nyitva')){if(dx<0)bossLap(false)}
+  else if($('#kepernyo').classList.contains('nyitva')&&dx>0){if(y0>=innerHeight-90)bossLap(true)}
+  else if($('#kepernyo').classList.contains('nyitva')||y0>=$('body>.pontok').getBoundingClientRect().top-8)lap(dx>0);
+});
+addEventListener('click',e=>{if(huzott){e.stopPropagation();e.preventDefault()}},true);
+$('main').onclick=e=>{
+  const g=e.target.closest('button');if(!g||g.disabled)return;const i=+g.dataset.i;
+  if(ful==0&&s.szam>=ar(i)){s.szam-=ar(i);s.db[i]++}
+  else if(ful==1&&s.szam>=fejlAr(i)){s.szam-=fejlAr(i);s.fejl[i]++}
+  else if(ful==3&&kap()){if(biztos){const p=Math.round((s.p+kap())*100)/100,{fa,nyers,auto,fut,lv,hat,hlv,blvl,bx,bf,fogySzorzo,kaja,szint,xp,nyitott,fal,bastya,torony,piac,raktar,banya,kovacs,epul,nep,graf,nema,nincsZene,hEro,zEro,szamf,nev,jelv}=s;s=uj();Object.assign(s,{p,fa,nyers,auto,fut,lv,hat,hlv,blvl,bx,bf,fogySzorzo,kaja,szint,xp,nyitott,fal,bastya,torony,piac,raktar,banya,kovacs,epul,nep,graf,nema,nincsZene,hEro,zEro,szamf,nev,jelv});biztos=false}else biztos=true}
+  frissit();mentes();
+};
+let elozo=Date.now();
+setInterval(()=>{const most=Date.now();const dt=(most-elozo)/1000;ad(mp()*dt);gazdasag(dt);s.xp+=(s.db[0]+s.db[1]+s.db[2])*dt/autoKell();szintlep();elozo=most;frissit()},100);
+setInterval(mentes,1000);
+addEventListener('pagehide',mentes);
+document.addEventListener('visibilitychange',mentes);
+epit();
+</script>
+</body>
+</html>
